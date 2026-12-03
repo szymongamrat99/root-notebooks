@@ -150,20 +150,19 @@ df_data = (
     .Define("MassPi0PMFit2", f"pi0PMFit2[5] - {mPi0}")
     .Define("rho_ch", "calc_cylindrical_radius(Kchrec, ip)")
     .Define("rho_ne", "calc_cylindrical_radius(Knerec, ip)")
+    .Define("rho_ne_tri", "calc_cylindrical_radius(KnetriKinFit, ip)")
     .Define("z_ch", "calc_z_component(Kchrec, ip)")
     .Define("z_ne", "calc_z_component(Knerec, ip)")
+    .Define("z_ne_tri", "calc_z_component(KnetriKinFit, ip)")
     .Define("R_ch", "calc_spherical_radius(Kchrec, ip)")
     .Define("R_ne", "calc_spherical_radius(Knerec, ip)")
+    .Define("R_ne_tri", "calc_spherical_radius(KnetriKinFit, ip)")
     .Define("neu_clu_num", "neutralClustersList.size()")
-    .Define("ChTimeLAB", f"sqrt(pow(Kchrec[6] - Bx, 2) + pow(Kchrec[7] - By, 2) + pow(Kchrec[8] - Bz, 2)) / ( {c} * Kchrec[4] / Kchrec[3])")
-    .Define("ChVtx4VectorLAB", "ROOT::RVec<double>{Kchrec[6] - Bx, Kchrec[7] - By, Kchrec[8] - Bz, ChTimeLAB}")
-    .Define("ChVtx4VectorPhiCM", "lorentz_transform(ChVtx4VectorLAB, Broots, Bpx, Bpy, Bpz)")
-    .Define("ChVtxMagPhiCM", "sqrt(pow(ChVtx4VectorPhiCM[0], 2) + pow(ChVtx4VectorPhiCM[1], 2) + pow(ChVtx4VectorPhiCM[2], 2))")
-    .Define("KchrecPhiCM", f"ROOT::RVec<double>{{ {pK} * ChVtx4VectorPhiCM[0] / ChVtxMagPhiCM, {pK} * ChVtx4VectorPhiCM[1] / ChVtxMagPhiCM, {pK} * ChVtx4VectorPhiCM[2] / ChVtxMagPhiCM, {mPhi / 2.} }}")
-    .Define("trk1PhiCM", "lorentz_transform(trk1, Broots, Bpx, Bpy, Bpz)")
-    .Define("trk2PhiCM", "lorentz_transform(trk2, Broots, Bpx, Bpy, Bpz)")
-    .Define("trk1KaonCM", "lorentz_transform(trk1PhiCM, KchrecPhiCM[3], KchrecPhiCM[0], KchrecPhiCM[1], KchrecPhiCM[2])")
-    .Define("trk2KaonCM", "lorentz_transform(trk2PhiCM, KchrecPhiCM[3], KchrecPhiCM[0], KchrecPhiCM[1], KchrecPhiCM[2])")
+    .Define("KchTwoBody", f"charged_momentum_with_missing_mass(Bpx, Bpy, Bpz, Broots, Bx, By, Bz, Kchrec[6], Kchrec[7], Kchrec[8], {mK0}, {mPhi})")
+    .Define("MissingMass", "pow(Kchrec[3] - KchTwoBody[3], 2) - pow(Kchrec[0] - KchTwoBody[0], 2) - pow(Kchrec[1] - KchTwoBody[1], 2) - pow(Kchrec[2] - KchTwoBody[2], 2)")
+    .Define("MissingMassCorr", "pow(Kchrec[3] - Kchboost[3], 2) - pow(Kchrec[0] - Kchboost[0], 2) - pow(Kchrec[1] - Kchboost[1], 2) - pow(Kchrec[2] - Kchboost[2], 2)")
+    .Define("trk1KaonCM", "lorentz_transform(trk1, KchTwoBody[3], KchTwoBody[0], KchTwoBody[1], KchTwoBody[2])")
+    .Define("trk2KaonCM", "lorentz_transform(trk2, KchTwoBody[3], KchTwoBody[0], KchTwoBody[1], KchTwoBody[2])")
     .Define("angleBetweenTracksKaonCM", "acos(std::clamp(cosine_between_vectors(trk1KaonCM, trk2KaonCM), -1.0, 1.0)) * 180. / M_PI")
     ######################### Variables for Omega-pi0 geometrical cut ############################
     .Define("bhabha_IP", "ROOT::RVec<double>{Bx, By, Bz}")
@@ -218,20 +217,19 @@ df = (
     .Define("MassPi0PMFit2", f"pi0PMFit2[5] - {mPi0}")
     .Define("rho_ch", "calc_cylindrical_radius(Kchrec, ip)")
     .Define("rho_ne", "calc_cylindrical_radius(Knerec, ip)")
+    .Define("rho_ne_tri", "calc_cylindrical_radius(KnetriKinFit, ip)")
     .Define("z_ch", "calc_z_component(Kchrec, ip)")
     .Define("z_ne", "calc_z_component(Knerec, ip)")
+    .Define("z_ne_tri", "calc_z_component(KnetriKinFit, ip)")
     .Define("R_ch", "calc_spherical_radius(Kchrec, ip)")
     .Define("R_ne", "calc_spherical_radius(Knerec, ip)")
+    .Define("R_ne_tri", "calc_spherical_radius(KnetriKinFit, ip)")
     .Define("neu_clu_num", "neutralClustersList.size()")
-    .Define("ChTimeLAB", f"sqrt(pow(Kchrec[6] - Bx, 2) + pow(Kchrec[7] - By, 2) + pow(Kchrec[8] - Bz, 2)) / ( {c} * Kchrec[4] / Kchrec[3])")
-    .Define("ChVtx4VectorLAB", "ROOT::RVec<double>{Kchrec[6] - Bx, Kchrec[7] - By, Kchrec[8] - Bz, ChTimeLAB}")
-    .Define("ChVtx4VectorPhiCM", "lorentz_transform(ChVtx4VectorLAB, Broots, Bpx, Bpy, Bpz)")
-    .Define("ChVtxMagPhiCM", "sqrt(pow(ChVtx4VectorPhiCM[0], 2) + pow(ChVtx4VectorPhiCM[1], 2) + pow(ChVtx4VectorPhiCM[2], 2))")
-    .Define("KchrecPhiCM", f"ROOT::RVec<double>{{ {pK} * ChVtx4VectorPhiCM[0] / ChVtxMagPhiCM, {pK} * ChVtx4VectorPhiCM[1] / ChVtxMagPhiCM, {pK} * ChVtx4VectorPhiCM[2] / ChVtxMagPhiCM, {mPhi / 2.} }}")
-    .Define("trk1PhiCM", "lorentz_transform(trk1, Broots, Bpx, Bpy, Bpz)")
-    .Define("trk2PhiCM", "lorentz_transform(trk2, Broots, Bpx, Bpy, Bpz)")
-    .Define("trk1KaonCM", "lorentz_transform(trk1PhiCM, KchrecPhiCM[3], KchrecPhiCM[0], KchrecPhiCM[1], KchrecPhiCM[2])")
-    .Define("trk2KaonCM", "lorentz_transform(trk2PhiCM, KchrecPhiCM[3], KchrecPhiCM[0], KchrecPhiCM[1], KchrecPhiCM[2])")
+    .Define("KchTwoBody", f"charged_momentum_with_missing_mass(Bpx, Bpy, Bpz, Broots, Bx, By, Bz, Kchrec[6], Kchrec[7], Kchrec[8], {mK0}, {mPhi})")
+    .Define("MissingMass", "pow(Kchrec[3] - KchTwoBody[3], 2) - pow(Kchrec[0] - KchTwoBody[0], 2) - pow(Kchrec[1] - KchTwoBody[1], 2) - pow(Kchrec[2] - KchTwoBody[2], 2)")
+    .Define("MissingMassCorr", "pow(Kchrec[3] - Kchboost[3], 2) - pow(Kchrec[0] - Kchboost[0], 2) - pow(Kchrec[1] - Kchboost[1], 2) - pow(Kchrec[2] - Kchboost[2], 2)")
+    .Define("trk1KaonCM", "lorentz_transform(trk1, KchTwoBody[3], KchTwoBody[0], KchTwoBody[1], KchTwoBody[2])")
+    .Define("trk2KaonCM", "lorentz_transform(trk2, KchTwoBody[3], KchTwoBody[0], KchTwoBody[1], KchTwoBody[2])")
     .Define("angleBetweenTracksKaonCM", "acos(std::clamp(cosine_between_vectors(trk1KaonCM, trk2KaonCM), -1.0, 1.0)) * 180. / M_PI")
     ######################### Variables for Omega-pi0 geometrical cut ############################
     .Define("bhabha_IP", "ROOT::RVec<double>{Bx, By, Bz}")
@@ -266,7 +264,7 @@ df = (
     .Define("trk2_py_resolution", "trk2_matched[1] - trk2MC[1]")
     .Define("trk1_pz_resolution", "trk1_matched[2] - trk1MC[2]")
     .Define("trk2_pz_resolution", "trk2_matched[2] - trk2MC[2]")
-    ###############################################################################################    
+    ###############################################################################################
     .Filter("mcflag == 1 && mctruth != -1")
 )
 
@@ -412,23 +410,23 @@ def prepare_hist_model(cut_hash: list, vars: list, vars_titles: list, unit: list
 
   return hist_model
 
-tag_cut_list = ["R_ch > 2.0",
-                "Qmiss < 150.0",
-                "Chi2PMKinFit > 20.0"]
+tag_cut_list = ["abs(Qmiss - 115.0462) < 35.0",
+                "abs(angleBetweenTracksKaonCM - 138.6358) < 20",
+                "abs(Kchrec_5 + 101.0159) < 40.0",
+                f"abs(MissingMass - {mPi0 * mPi0}) > 4000"]
 
 # ########### Fiducial volume Omega-pi0 #########################
-# fiducial_volume_omega = "rho_pm_closest < 2.0 && rho_00_closest < 1.5 && abs(z_pm_closest) < 2.0 && abs(z_00_closest) < 2.0"
-# ###############################################################
-# ########### Fiducial volume tracks back to back ###############
-# fiducial_volume_close_tracks = "rho_pm_00 < 2.05 && abs(z_pm_00) < 2.45"
+fiducial_volume_omega = "rho_pm_closest < 2.0 && rho_00_closest < 1.5 && abs(z_pm_closest) < 2.0 && abs(z_00_closest) < 2.0"
 # ###############################################################
 
 cut1 = 8.086
 cut2 = 11.515
 
-cut_list = ["ellipse_cut_func(Knerec_5, KnerecSix_5)",
-            "Chi2NeutralKinFit < 30.0",
+cut_list = [
+            "ellipse_cut_func(Knerec_5, KnerecSix_5)",
+            f"({fiducial_volume_omega} && rho_00_closest > 0.4) || !({fiducial_volume_omega})",
             f"m1_vs_m2_cut(MassPi0NeutralFit1, MassPi0NeutralFit2, {cut1}, {cut2})",
+            "Chi2NeutralKinFit < 22.86",
             ]
 
 full_cut_list = tag_cut_list + cut_list

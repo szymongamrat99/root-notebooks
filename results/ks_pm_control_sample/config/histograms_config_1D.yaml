@@ -1,5 +1,12 @@
-truth_mctruth_id_1d: 1
+truth_mctruth_id_1d: 4
 truth_only_vars_1d: []
+fiducial_volumes:
+  omega: "rho_pm_closest < 2.0 && rho_00_closest < 1.5 && abs(z_pm_closest) < 2.0 && abs(z_00_closest) < 2.0"
+  close_tracks: "rho_pm_00 < 2.05 && abs(z_pm_00) < 2.45"
+  big_emission_angle_six: "photon_emission_angle_1 > 25.0 && photon_emission_angle_1 < 155.0 && photon_emission_angle_2 > 25.0 && photon_emission_angle_2 < 155.0 && photon_emission_angle_3 > 25.0 && photon_emission_angle_3 < 155.0 && photon_emission_angle_4 > 25.0 && photon_emission_angle_4 < 155.0 && photon_emission_angle_5 > 25.0 && photon_emission_angle_5 < 155.0 && photon_emission_angle_6 > 25.0 && photon_emission_angle_6 < 155.0"
+  only_good_6_clusters: "goodClustersSixSize == 6"
+  only_good_4_clusters: "goodClustersTriKinFitSize == 4"
+  big_separation_angle_6: "photons_separation_angle_12 > 18.0 && photons_separation_angle_13 > 18.0 && photons_separation_angle_14 > 18.0 && photons_separation_angle_15 > 18.0 && photons_separation_angle_16 > 18.0 && photons_separation_angle_23 > 18.0 && photons_separation_angle_24 > 18.0 && photons_separation_angle_25 > 18.0 && photons_separation_angle_26 > 18.0 && photons_separation_angle_34 > 18.0 && photons_separation_angle_35 > 18.0 && photons_separation_angle_36 > 18.0 && photons_separation_angle_45 > 18.0 && photons_separation_angle_46 > 18.0 && photons_separation_angle_56 > 18.0"
 histograms_1d:
   Knerec_5:
     title: m^{inv}_{4#gamma} - m_{K^{0}}
@@ -12,6 +19,7 @@ histograms_1d:
         - -100
         - 100
     resolution: False
+    fiducial_volume: only_good_4_clusters
   KnerecSix_5:
     title: m^{inv}_{6#gamma} - m_{K^{0}}
     unit: MeV/c^{2}
@@ -23,6 +31,7 @@ histograms_1d:
         - -100
         - 100
     resolution: False
+    fiducial_volume: big_separation_angle_6
   Kchrec_5:
     title: m^{inv}_{+-} - m_{K^{0}}
     unit: MeV/c^{2}
@@ -33,6 +42,17 @@ histograms_1d:
       zoom:
         - -100
         - 100
+    resolution: False
+  Qmiss:
+    title: '#Delta^{+-}_{corr}'
+    unit: 'MeV'
+    range_x:
+      full:
+        - 0
+        - 400
+      zoom:
+        - 0
+        - 200
     resolution: False
   Chi2SignalKinFit:
     title: '#chi^{2}_{+-00}'
@@ -155,6 +175,17 @@ histograms_1d:
         - -100
         - 100
     resolution: False
+  Delta_t_MC:
+    title: '#Deltat^{MC}'
+    unit: '#tau_{S}'
+    range_x:
+      full:
+        - -300
+        - 300
+      zoom:
+        - -100
+        - 100
+    resolution: 1.5
   Delta_t_fit:
     title: '#Deltat^{fit}'
     unit: '#tau_{S}'
@@ -227,19 +258,122 @@ histograms_1d:
     range_x:
       full:
         - 0
-        - 150
+        - 500.0
       zoom:
         - 0
         - 10
     resolution: 0.6
   R_ne:
-    title: 'R_{000,IP}'
+    title: 'R_{00,IP}'
     unit: 'cm'
     range_x:
       full:
         - 0
-        - 150
+        - 500.0
       zoom:
         - 0
         - 10
     resolution: 0.6
+  rho_pm_closest:
+    title: '#rho_{#pm,2}'
+    unit: 'cm'
+    range_x:
+      full:
+        - 0.0
+        - 10.0
+      zoom:
+        - 0.0
+        - 5.0
+    resolution: 0.5
+    fiducial_volume: omega
+  rho_00_closest:
+    title: '#rho_{#pm,1}'
+    unit: 'cm'
+    range_x:
+      full:
+        - 0.0
+        - 10.0
+      zoom:
+        - 0.0
+        - 5.0
+    resolution: 0.5
+    fiducial_volume: omega
+  cos_trk1_K:
+    title: 'cos#theta_{track_{1}, K_{2}}'
+    unit: '-'
+    range_x:
+      full:
+        - -1.0
+        - 1.0
+      zoom:
+        - -0.2
+        - 0.2
+    resolution: 0.02
+    fiducial_volume: close_tracks
+  cos_trk2_K:
+    title: 'cos#theta_{track_{2}, K_{2}}'
+    unit: '-'
+    range_x:
+      full:
+        - -1.0
+        - 1.0
+      zoom:
+        - -0.2
+        - 0.2
+    resolution: 0.02
+    fiducial_volume: close_tracks
+  photons_separation_angle_12:
+    title: 'Photons separation angle 12'
+    unit: 'deg'
+    range_x:
+      full:
+        - 0
+        - 180
+      zoom:
+        - 0
+        - 30
+    resolution: 1.0
+  photons_separation_angle_13:
+    title: 'Photons separation angle 13'
+    unit: 'deg'
+    range_x:
+      full:
+        - 0
+        - 180
+      zoom:
+        - 0
+        - 30
+    resolution: 1.0
+  photons_separation_angle_14:
+    title: 'Photons separation angle 14'
+    unit: 'deg'
+    range_x:
+      full:
+        - 0
+        - 180
+      zoom:
+        - 0
+        - 30
+    resolution: 1.0
+  goodClustersSixSize:
+    title: 'Number of well chosen clusters (6 photon events)'
+    unit: ''
+    range_x:
+      full:
+        - 0
+        - 7
+      zoom:
+        - 0
+        - 7
+    resolution: 1.0
+  goodClustersTriKinFit:
+    title: 'Number of well chosen clusters (4 photon events)'
+    unit: ''
+    range_x:
+      full:
+        - 0
+        - 5
+      zoom:
+        - 0
+        - 5
+    resolution: 1.0

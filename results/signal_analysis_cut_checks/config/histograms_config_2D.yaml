@@ -1,4 +1,4 @@
-truth_mctruth_id_2d: 1
+truth_mctruth_id_2d: 2
 truth_only_vars_2d: ["Delta_t_MC_Delta_t_rec", "Delta_t_MC_Delta_t_fit", "Delta_t_MC_Pmiss",
  "Delta_t_MC_Delta_t_tri_fit", 
  "Delta_t_MC_Delta_t_rec_resolution", "Delta_t_MC_Delta_t_fit_resolution",

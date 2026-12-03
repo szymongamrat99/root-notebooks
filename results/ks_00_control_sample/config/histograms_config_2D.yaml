@@ -1,5 +1,5 @@
 truth_mctruth_id_2d: 5
-truth_only_vars_2d: ["Delta_t_rec_Delta_t_MC", "Delta_t_fit_Delta_t_MC"]
+truth_only_vars_2d: ["Delta_t_rec_Delta_t_MC", "Delta_t_fit_Delta_t_MC", "Delta_t_tri_fit_Delta_t_MC"]
 histograms_2d:
   Delta_t_rec_Delta_t_MC:
     x: Delta_t_rec
@@ -9,6 +9,12 @@ histograms_2d:
       zoom: {x: zoom, y: zoom}
   Delta_t_fit_Delta_t_MC:
     x: Delta_t_fit
+    y: Delta_t_MC
+    modes:
+      full: {x: full, y: full}
+      zoom: {x: zoom, y: zoom}
+  Delta_t_tri_fit_Delta_t_MC:
+    x: Delta_t_tri_fit
     y: Delta_t_MC
     modes:
       full: {x: full, y: full}
@@ -31,3 +37,93 @@ histograms_2d:
     fiducial_volume: close_tracks
     modes:
       full: {x: full, y: full}
+  MassPi01_MassPi02:
+    x: MassPi01
+    y: MassPi02
+    modes:
+      full: {x: full, y: full}
+      zoom: {x: zoom, y: zoom}
+  MassPi01Fit_MassPi02Fit:
+    x: MassPi01Fit
+    y: MassPi02Fit
+    modes:
+      full: {x: full, y: full}
+      zoom: {x: zoom, y: zoom}
+  MassPi0NeutralFit1_MassPi0NeutralFit2:
+    x: MassPi0NeutralFit1
+    y: MassPi0NeutralFit2
+    modes:
+      full: {x: full, y: full}
+      zoom: {x: zoom, y: zoom}
+  Knerec_5_KnerecSix_5:
+    x: Knerec_5
+    y: KnerecSix_5
+    modes:
+      full: {x: full, y: full}
+      zoom: {x: zoom, y: zoom}
+  Qmiss_MissingMassCorr:
+    x: Qmiss
+    y: MissingMassCorr
+    modes:
+      full: {x: full, y: full}
+      zoom: {x: zoom, y: zoom}
+  MissingMass_MissingMassCorr:
+    x: MissingMass
+    y: MissingMassCorr
+    modes:
+      full: {x: full, y: full}
+      zoom: {x: zoom, y: zoom}
+  Qmiss_MissingMass:
+    x: Qmiss
+    y: MissingMass
+    modes:
+      full: {x: full, y: full}
+      zoom: {x: zoom, y: zoom}
+  KaonNeTimeCMRecTriFit_KaonChTimeCMRecTriFit:
+    x: KaonNeTimeCMRecTriFit
+    y: KaonChTimeCMRecTriFit
+    modes:
+      full: {x: full, y: full}
+      zoom: {x: zoom, y: zoom}
+  KaonNeTimeCMSignalFit_KaonChTimeCMSignalFit:
+    x: KaonNeTimeCMSignalFit
+    y: KaonChTimeCMSignalFit
+    modes:
+      full: {x: full, y: full}
+      zoom: {x: zoom, y: zoom}
+  KaonNeTimeCMRecTriFit_KaonNeTimeCMSignalFit:
+    x: KaonNeTimeCMRecTriFit
+    y: KaonNeTimeCMSignalFit
+    modes:
+      full: {x: full, y: full}
+      zoom: {x: zoom, y: zoom}
+  rho_ne_tri_rho_ne:
+    x: rho_ne_tri
+    y: rho_ne
+    modes:
+      full: {x: full, y: full}
+      zoom: {x: zoom, y: zoom}
+  R_ne_tri_R_ne:
+    x: R_ne_tri
+    y: R_ne
+    modes:
+      full: {x: full, y: full}
+      zoom: {x: zoom, y: zoom}
+  z_ne_tri_z_ne:
+    x: z_ne_tri
+    y: z_ne
+    modes:
+      full: {x: full, y: full}
+      zoom: {x: zoom, y: zoom}
+  rho_ne_tri_z_ne_tri:
+    x: rho_ne_tri
+    y: z_ne_tri
+    modes:
+      full: {x: full, y: full}
+      zoom: {x: zoom, y: zoom}
+  rho_ne_z_ne:
+    x: rho_ne
+    y: z_ne
+    modes:
+      full: {x: full, y: full}
+      zoom: {x: zoom, y: zoom}

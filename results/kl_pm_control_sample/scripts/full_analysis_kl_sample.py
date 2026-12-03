@@ -29,7 +29,7 @@ from utils.hist_utils import (
     draw_and_save_2d_histograms,
 )
 
-ROOT.EnableImplicitMT(80)
+ROOT.EnableImplicitMT()
 ROOT.gStyle.SetPalette(ROOT.kRainbow)
 
 ROOT.gSystem.Load("/workspace/KLOE/Include/Codes/libLibRec.so")
@@ -514,7 +514,7 @@ fiducial_volume_close_tracks = "rho_pm_00 < 2.05 && abs(z_pm_00) < 2.45"
 cut_list = ["abs(KchrecKL_5) <= 3 * 1.1",
             f"({fiducial_volume_omega} && rho_pm_closest > 1.0) || !({fiducial_volume_omega})",
             f"({fiducial_volume_close_tracks} && (abs(cos_trk1_K) < 0.8 || abs(cos_trk2_K) < 0.8) ) || !({fiducial_volume_close_tracks})",
-            # "Pmiss <= 10"
+            "Pmiss <= 10"
             ]
 
 full_cut_list = tag_cut_list + cut_list
@@ -524,7 +524,7 @@ print(full_cut_list)
 ############# FIRST CUT LIST FOR 000 TAG ################
 from utils.hist_utils import fill_1D_histogram_simple
 
-division_list = ["channels"]
+division_list = ["channels", "tag"]
 mc_flags = {}
 
 for division in division_list:
@@ -538,7 +538,7 @@ for division in division_list:
   # --- GŁÓWNA PĘTLA BUDUJĄCA CIĘCIA KROK PO KROKU ---
   # Możesz zacząć od indeksu -1 (czyli stan "beż żadnych cięć" / nocuts)
   # lub od i = 0 (jeśli chcesz zacząć od razu od pierwszego cięcia).
-  for i in range(len(full_cut_list) - 1, len(full_cut_list)):
+  for i in range(-1, len(full_cut_list)):
 
     # Wycinamy podzbiór cięć od początku do bieżącego kroku
     if i == -1:

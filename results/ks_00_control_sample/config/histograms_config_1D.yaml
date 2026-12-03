@@ -38,7 +38,7 @@ histograms_1d:
         - 100
     resolution: False
   Qmiss:
-    title: 'E_{corr} - E_{rec}'
+    title: '#Delta^{+-}_{corr}'
     unit: 'MeV'
     range_x:
       full:
@@ -48,9 +48,31 @@ histograms_1d:
         - 0
         - 200
     resolution: False
+  MissingMass:
+    title: '(#Delta(M)^{+-}_{miss})^{2}'
+    unit: 'MeV^{2} / c^{4}'
+    range_x:
+      full:
+        - -40000
+        - 40000
+      zoom:
+        - -200
+        - 200
+    resolution: 400
+  MissingMassCorr:
+    title: '(#Delta(M)^{+-}_{corr})^{2}'
+    unit: 'MeV^{2} / c^{4}'
+    range_x:
+      full:
+        - -40000
+        - 40000
+      zoom:
+        - -200
+        - 200
+    resolution: 400
   Chi2SignalKinFit:
     title: '#chi^{2}_{+-00}'
-    unit: ''
+    unit: '-'
     range_x:
       full:
         - 0
@@ -61,7 +83,7 @@ histograms_1d:
     resolution: False
   Chi2NeutralKinFit:
     title: '#chi^{2}_{00}'
-    unit: ''
+    unit: '-'
     range_x:
       full:
         - 0
@@ -72,7 +94,7 @@ histograms_1d:
     resolution: False
   Chi2PMKinFit:
     title: '#chi^{2}_{+-}'
-    unit: ''
+    unit: '-'
     range_x:
       full:
         - 0
@@ -252,18 +274,18 @@ histograms_1d:
     range_x:
       full:
         - 0
-        - 150
+        - 500
       zoom:
         - 0
         - 10
     resolution: 0.6
   R_ne:
-    title: 'R_{000,IP}'
+    title: 'R_{00,IP}'
     unit: 'cm'
     range_x:
       full:
         - 0
-        - 150
+        - 500
       zoom:
         - 0
         - 10
@@ -327,3 +349,102 @@ histograms_1d:
         - 30.0
         - 180.0
     resolution: 1.0
+  R_ne_tri:
+    title: 'R_{00,IP}^{tri}'
+    unit: 'cm'
+    range_x:
+      full:
+        - 0
+        - 500
+      zoom:
+        - 0
+        - 10
+    resolution: 0.6
+  rho_ne_tri:
+    title: '#rho_{00,IP}^{tri}'
+    unit: 'cm'
+    range_x:
+      full:
+        - 0
+        - 500
+      zoom:
+        - 0
+        - 10
+    resolution: 0.6
+  z_ne_tri:
+    title: 'z_{00,IP}^{tri}'
+    unit: 'cm'
+    range_x:
+      full:
+        - 0
+        - 500
+      zoom:
+        - 0
+        - 10
+    resolution: 0.6
+  KaonNeTimeCMRecTriFit:
+    title: 'Kaon Ne Time CM Rec Tri Fit'
+    unit: '#tau_{S}'
+    range_x:
+      full:
+        - 0
+        - 500
+      zoom:
+        - 0
+        - 100
+    resolution: 1.0
+  KaonChTimeCMRecTriFit:
+    title: 'Kaon Ch Time CM Rec Tri Fit'
+    unit: '#tau_{S}'
+    range_x:
+      full:
+        - 0
+        - 500
+      zoom:
+        - 0
+        - 100
+    resolution: 1.0
+  KaonNeTimeCMSignalFit:
+    title: 'Kaon Ne Time CM Signal Fit'
+    unit: '#tau_{S}'
+    range_x:
+      full:
+        - 0
+        - 500
+      zoom:
+        - 0
+        - 100
+    resolution: 1.0
+  KaonChTimeCMSignalFit:
+    title: 'Kaon Ch Time CM Signal Fit'
+    unit: '#tau_{S}'
+    range_x:
+      full:
+        - 0
+        - 500
+      zoom:
+        - 0
+        - 100
+    resolution: 1.0
+  rho_ne:
+    title: '#rho_{00,IP}'
+    unit: 'cm'
+    range_x:
+      full:
+        - 0
+        - 500
+      zoom:
+        - 0
+        - 10
+    resolution: 0.6
+  z_ne:
+    title: 'z_{00,IP}'
+    unit: 'cm'
+    range_x:
+      full:
+        - 0
+        - 500
+      zoom:
+        - 0
+        - 10
+    resolution: 0.6

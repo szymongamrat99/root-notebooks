@@ -332,6 +332,87 @@ int neutral_clusters_num(const int nclu, const int ntcl, const ROOT::RVec<int>& 
 
   return neucluind;
 }
+
+// Calculate photon emission angle
+double photon_emission_angle(const double px, const double py, const double pz)
+{
+  if (px == 0 && py == 0 && pz == 0)
+    return 0;
+
+  return atan2(sqrt(px*px + py*py), pz) * 180.0 / M_PI;
+}
+
+// Calculate photons separation angle
+double photons_separation_angle(const double px1, const double py1, const double pz1,
+                                const double px2, const double py2, const double pz2)
+{
+  double dot_product = px1 * px2 + py1 * py2 + pz1 * pz2;
+  double mag1 = sqrt(px1 * px1 + py1 * py1 + pz1 * pz1);
+  double mag2 = sqrt(px2 * px2 + py2 * py2 + pz2 * pz2);
+  if (mag1 == 0 || mag2 == 0)
+    return 0;
+  double cos_angle = dot_product / (mag1 * mag2);
+  if (cos_angle > 1.0) cos_angle = 1.0;
+  if (cos_angle < -1.0) cos_angle = -1.0;
+  return acos(cos_angle) * 180.0 / M_PI;
+}
+
+// Calculate charged momentum independently from tracks
+ROOT::RVec<double> charged_momentum_with_missing_mass(
+    const double Bpx, const double Bpy, const double Bpz,
+    const double Broots,
+    const double Bx, const double By, const double Bz,
+    const double xch, const double ych, const double zch,
+    const double mK, const double /*mPhi*/)
+{
+  const double dx = xch - Bx;
+  const double dy = ych - By;
+  const double dz = zch - Bz;
+  const double d = std::hypot(dx, dy, dz);
+  if (d == 0.0) {
+    return {0.0,
+            0.0,
+            0.0,
+            0.0};
+  }
+
+  const double pphi2 = Bpx * Bpx + Bpy * Bpy + Bpz * Bpz;
+  const double pphi = std::sqrt(pphi2);
+  const double M2 = Broots * Broots;
+  const double Ephi = std::sqrt(M2 + pphi2);
+
+  TVector3 p_versor_ch(dx / d, dy / d, dz / d);
+  double cos_alpha = 0.0;
+  if (pphi > 0.0) {
+    TVector3 p_versor_phi(Bpx / pphi, Bpy / pphi, Bpz / pphi);
+    cos_alpha = std::clamp(p_versor_ch.Dot(p_versor_phi), -1.0, 1.0);
+  }
+
+  const double sin2_alpha = std::max(0.0, 1.0 - cos_alpha * cos_alpha);
+  const double disc = M2 * M2 - 4.0 * mK * mK * (M2 + pphi2 * sin2_alpha);
+  const double denominator = 2.0 * (Ephi * Ephi - pphi2 * cos_alpha * cos_alpha);
+
+  if (disc < 0.0 || std::abs(denominator) < 1e-12) {
+    return {0.0,
+            0.0,
+            0.0,
+            0.0};
+  }
+
+  const double numerator = M2 * pphi * cos_alpha + Ephi * std::sqrt(disc);
+  const double pK = numerator / denominator;
+  if (pK < 0.0) {
+    return {0.0,
+            0.0,
+            0.0,
+            0.0};
+  }
+
+  p_versor_ch.SetMag(pK);
+  const double EK = std::hypot(pK, mK);
+
+  return {p_versor_ch.X(), p_versor_ch.Y(), p_versor_ch.Z(), EK};
+}
 """)
 
 
