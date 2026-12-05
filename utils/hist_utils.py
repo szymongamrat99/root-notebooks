@@ -252,6 +252,13 @@ def fill_2d_histograms_flags(df, df_data, mc_flags, variables_2d, titles_2d, mod
   return hist_2D
 
 
+def _integral_with_flow(hist):
+  hist = hist.GetPtr() if hasattr(hist, "GetPtr") else hist
+  if hist.InheritsFrom("TH2"):
+    return hist.Integral(0, hist.GetNbinsX() + 1, 0, hist.GetNbinsY() + 1)
+  return hist.Integral(0, hist.GetNbinsX() + 1)
+
+
 def compute_channel_integrals_and_purity(hist_dict, modes,
                                           signal_channel="Signal", mc_sum_channel="MC sum",
                                           exclude_vars=()):
@@ -290,13 +297,7 @@ def compute_channel_integrals_and_purity(hist_dict, modes,
 
   channel_integrals = {}
   for chann, by_mode in channels.items():
-    h = by_mode[first_mode]
-    h = h.GetPtr() if hasattr(h, "GetPtr") else h
-    if h.InheritsFrom("TH2"):
-      integral = h.Integral(0, h.GetNbinsX() + 1, 0, h.GetNbinsY() + 1)
-    else:
-      integral = h.Integral(0, h.GetNbinsX() + 1)
-    channel_integrals[chann] = integral
+    channel_integrals[chann] = _integral_with_flow(by_mode[first_mode])
 
   purity = None
   if signal_channel in channel_integrals and mc_sum_channel in channel_integrals:
@@ -652,10 +653,89 @@ def _model_mc_sum(histograms, channels, scaling_factor, sum_name, hist_name):
   return channel_hists[sum_name]
 
 
+def interference_weighting_channels(config):
+  """Normalizuje przełączniki ważenia do uporządkowanej listy mctruth."""
+  if isinstance(config, bool):
+    return [1, 7] if config else []
+  if not isinstance(config, dict):
+    raise ValueError("Ważenie interferencyjne musi być bool lub mapą {1: bool, 7: bool}")
+  if any(type(key) is not int or key not in (1, 7) for key in config):
+    raise ValueError("Ważenie interferencyjne obsługuje tylko mctruth 1 i 7")
+  if any(not isinstance(value, bool) for value in config.values()):
+    raise ValueError("Przełączniki ważenia interferencyjnego muszą być wartościami bool")
+  return [truth for truth in (1, 7) if config.get(truth, False)]
+
+
+def _interference_dataframes(df, config):
+  truths = interference_weighting_channels(config)
+  if not truths:
+    return {}
+  if not ROOT.gInterpreter.Declare("#include <interference.h>"):
+    raise RuntimeError("Nie można załadować interference.h dla ważenia histogramów")
+  functions = {1: "fit_function", 7: "fit_function_symmetric"}
+  return {
+      truth: df.Filter(f"mctruth == {truth}").Define(
+          "__interference_weight",
+          f"KLOE::interference().{functions[truth]}(Delta_t_MC)"
+      )
+      for truth in truths
+  }
+
+
+def _book_interference_histogram(df, df_draw, flt, model_args, variables,
+                                 weighted_dfs, truths, pending, components):
+  method = f"Histo{len(variables)}D"
+
+  def book(node, name, weighted=False):
+    args = ((name, *model_args[1:]), *variables)
+    if weighted:
+      args += ("__interference_weight",)
+    return getattr(node, method)(*args)
+
+  if not truths:
+    histogram = book(df_draw.Filter(flt), model_args[0])
+  else:
+    remainder = " && ".join(f"mctruth != {truth}" for truth in truths)
+    histogram = book(df_draw.Filter(f"({flt}) && {remainder}"), model_args[0])
+    for truth in truths:
+      original = book(df.Filter(f"({flt}) && mctruth == {truth}"),
+                      f"{model_args[0]}_truth{truth}_original")
+      weighted = book(weighted_dfs[truth].Filter(flt),
+                      f"{model_args[0]}_truth{truth}_weighted", weighted=True)
+      pending.extend((original, weighted))
+      components.append((histogram, original, weighted))
+  pending.append(histogram)
+  return histogram
+
+
+def _finish_interference_histograms(pending, components):
+  if pending:
+    ROOT.RDF.RunGraphs(pending)
+  for histogram, original, weighted in components:
+    original_integral = _integral_with_flow(original)
+    weighted_integral = _integral_with_flow(weighted)
+    if not math.isfinite(original_integral) or not math.isfinite(weighted_integral):
+      raise ValueError(f"Nieskończona całka histogramu {weighted.GetName()}")
+    if weighted_integral == 0:
+      if original_integral != 0:
+        raise ValueError(f"Zerowa całka ważonego histogramu {weighted.GetName()}")
+    else:
+      weighted.Scale(original_integral / weighted_integral)
+    histogram.Add(weighted.GetPtr())
+
+
+def _interference_truths(weighted_dfs, division, mctruth, channel):
+  if channel == "Data":
+    return ()
+  if division == "channels":
+    return (mctruth,) if mctruth in weighted_dfs else ()
+  return tuple(weighted_dfs)
+
+
 def fill_1D_histogram_simple(
     df, df_data, channels, model, cut_hash, total_cut,
     variables=None, scaling_factor=1.0, compute_mc_sum=True, division="channels",
-    fiducial_filters=None
+    fiducial_filters=None, interference_weighting=False
 ):
   """Wypełnia histogramy 1D używając modelu {cut_hash: {mode: {variable: ...}}}.
 
@@ -663,6 +743,9 @@ def fill_1D_histogram_simple(
   Jeśli `variables` jest pominięte, funkcja bierze zmienne bezpośrednio z modelu.
   `fiducial_filters` ({variable: wyrażenie}) dokłada do filtru wskazanych zmiennych
   dodatkowe cięcie (fiducial volume).
+  `interference_weighting` (bool lub {1: bool, 7: bool}) waży składniki funkcjami z
+  interference.h względem Delta_t_MC. Każdy składnik zachowuje swoją całkę
+  z underflow i overflow, osobno dla zmiennej, trybu i kanału.
   Zwraca {variable: {channel: {mode: histogram}}}.
   """
   fiducial_filters = fiducial_filters or {}
@@ -672,8 +755,10 @@ def fill_1D_histogram_simple(
   if unknown_variables:
     raise KeyError(f"Zmienne nieobecne w modelu: {sorted(unknown_variables)}")
 
+  weighted_dfs = _interference_dataframes(df, interference_weighting)
   hist_1D = {}
   pending = []
+  weighted_components = []
   for variable in variables:
     hist_1D[variable] = {}
     for mctruth, channel in channels.items():
@@ -699,18 +784,16 @@ def fill_1D_histogram_simple(
         if variable in fiducial_filters:
           filter = f"({filter}) && ({fiducial_filters[variable]})"
 
-        histogram = df_draw.Filter(
-            filter
-        ).Histo1D(
-            (f"{variable}_{channel}_{mode}", f";{title};Counts",
-             n_bins, x_min, x_max),
-            variable,
+        model_args = (f"{variable}_{channel}_{mode}", f";{title};Counts",
+                      n_bins, x_min, x_max)
+        weight_truths = _interference_truths(weighted_dfs, division, mctruth, channel)
+        histogram = _book_interference_histogram(
+            df, df_draw, filter, model_args, (variable,), weighted_dfs,
+            weight_truths, pending, weighted_components,
         )
         hist_1D[variable][channel][mode] = histogram
-        pending.append(histogram)
 
-  if pending:
-    ROOT.RDF.RunGraphs(pending)
+  _finish_interference_histograms(pending, weighted_components)
 
   mc_channels = list(dict.fromkeys(
       channel for channel in channels.values()
@@ -736,7 +819,7 @@ def fill_1D_histogram_simple(
 def fill_2D_histogram_simple(
     df, df_data, channels, model, cut_hash, variables_2d, total_cut,
     scaling_factor=1.0, compute_mc_sum=True, modes_2d=None, division="channels",
-    fiducial_filters=None
+    fiducial_filters=None, interference_weighting=False
 ):
   """Wypełnia histogramy 2D, używając osi zmiennych z modelu 1D.
 
@@ -745,13 +828,16 @@ def fill_2D_histogram_simple(
   `modes_2d` ({"x_y": {mode: (mode_x, mode_y)}}) pozwala użyć różnych trybów
   osi; bez niego tryb 2D = tryb obu osi. `division` jak w fill_1D_histogram_simple.
   `fiducial_filters` ({"x_y": wyrażenie}) dokłada dodatkowe cięcie (fiducial volume).
+  `interference_weighting` działa jak w 1D, uwzględniając underflow i overflow obu osi.
   Zwraca {"x_y": {channel: {mode: histogram}}}.
   """
   fiducial_filters = fiducial_filters or {}
   cut_model = _histogram_model_for_cut(model, cut_hash)
   available_variables = set(_model_variables(cut_model))
+  weighted_dfs = _interference_dataframes(df, interference_weighting)
   hist_2D = {}
   pending = []
+  weighted_components = []
 
   for variable_pair in variables_2d:
     if len(variable_pair) != 2:
@@ -791,17 +877,16 @@ def fill_2D_histogram_simple(
           flt = f"{mctruth} && {total_cut}"
         if var_key in fiducial_filters:
           flt = f"({flt}) && ({fiducial_filters[var_key]})"
-        histogram = df_draw.Filter(flt).Histo2D(
-            (f"{var_key}_{channel}_{mode}",
-             f";{title_x};{title_y}",
-             n_x, x_min, x_max, n_y, y_min, y_max),
-            var_x, var_y,
+        model_args = (f"{var_key}_{channel}_{mode}", f";{title_x};{title_y}",
+                      n_x, x_min, x_max, n_y, y_min, y_max)
+        weight_truths = _interference_truths(weighted_dfs, division, mctruth, channel)
+        histogram = _book_interference_histogram(
+            df, df_draw, flt, model_args, (var_x, var_y), weighted_dfs,
+            weight_truths, pending, weighted_components,
         )
         hist_2D[var_key][channel][mode] = histogram
-        pending.append(histogram)
 
-  if pending:
-    ROOT.RDF.RunGraphs(pending)
+  _finish_interference_histograms(pending, weighted_components)
 
   mc_channels = list(dict.fromkeys(
       channel for channel in channels.values()

@@ -12,26 +12,22 @@ try:
 except NameError:
     script_dir = Path.cwd()
 
-grandparent_dir = script_dir.parent.parent
+grandparent_dir = script_dir.parent.parent.parent
 sys.path.append(str(grandparent_dir))
 
 import ROOT
-
-current_dir = Path(__file__).resolve().parent
-target_dir = current_dir.parent.parent.parent
-sys.path.append(str(target_dir))
-
 import utils.physics_utils as PU
-from utils.general_utils import get_valid_files_fast, log_analysis_run, build_cut_expression, histogram_1D_config_creator
+from utils.general_utils import get_valid_files_fast, log_analysis_run, build_cut_expression, load_2d_config, load_fiducial_filters
 from utils.hist_utils import (
     split_variable_group,
     fill_1d_histograms,
     fill_2d_histograms,
+    fill_2D_histogram_simple,
     draw_and_save_1d_histograms,
     draw_and_save_2d_histograms,
 )
 
-ROOT.EnableImplicitMT(45)
+ROOT.EnableImplicitMT()
 ROOT.gStyle.SetPalette(ROOT.kRainbow)
 
 ROOT.gSystem.Load("/workspace/KLOE/Include/Codes/libLibRec.so")
@@ -152,6 +148,27 @@ df_data = (
     .Define("R_ch", "calc_spherical_radius(Kchrec, ip)")
     .Define("R_ne", "calc_spherical_radius(KnerecSix, ip)")
     .Define("neu_clu_num", "neutralClustersList.size()")
+    .Define("photon_emission_angle_1", "photon_emission_angle(photonSix1[0], photonSix1[1], photonSix1[2])")
+    .Define("photon_emission_angle_2", "photon_emission_angle(photonSix2[0], photonSix2[1], photonSix2[2])")
+    .Define("photon_emission_angle_3", "photon_emission_angle(photonSix3[0], photonSix3[1], photonSix3[2])")
+    .Define("photon_emission_angle_4", "photon_emission_angle(photonSix4[0], photonSix4[1], photonSix4[2])")
+    .Define("photon_emission_angle_5", "photon_emission_angle(photonSix5[0], photonSix5[1], photonSix5[2])")
+    .Define("photon_emission_angle_6", "photon_emission_angle(photonSix6[0], photonSix6[1], photonSix6[2])")
+    .Define("photons_separation_angle_12", "photons_separation_angle(photonSix1[0], photonSix1[1], photonSix1[2], photonSix2[0], photonSix2[1], photonSix2[2])")
+    .Define("photons_separation_angle_13", "photons_separation_angle(photonSix1[0], photonSix1[1], photonSix1[2], photonSix3[0], photonSix3[1], photonSix3[2])")
+    .Define("photons_separation_angle_14", "photons_separation_angle(photonSix1[0], photonSix1[1], photonSix1[2], photonSix4[0], photonSix4[1], photonSix4[2])")
+    .Define("photons_separation_angle_15", "photons_separation_angle(photonSix1[0], photonSix1[1], photonSix1[2], photonSix5[0], photonSix5[1], photonSix5[2])")
+    .Define("photons_separation_angle_16", "photons_separation_angle(photonSix1[0], photonSix1[1], photonSix1[2], photonSix6[0], photonSix6[1], photonSix6[2])")
+    .Define("photons_separation_angle_23", "photons_separation_angle(photonSix2[0], photonSix2[1], photonSix2[2], photonSix3[0], photonSix3[1], photonSix3[2])")
+    .Define("photons_separation_angle_24", "photons_separation_angle(photonSix2[0], photonSix2[1], photonSix2[2], photonSix4[0], photonSix4[1], photonSix4[2])")
+    .Define("photons_separation_angle_25", "photons_separation_angle(photonSix2[0], photonSix2[1], photonSix2[2], photonSix5[0], photonSix5[1], photonSix5[2])")
+    .Define("photons_separation_angle_26", "photons_separation_angle(photonSix2[0], photonSix2[1], photonSix2[2], photonSix6[0], photonSix6[1], photonSix6[2])")
+    .Define("photons_separation_angle_34", "photons_separation_angle(photonSix3[0], photonSix3[1], photonSix3[2], photonSix4[0], photonSix4[1], photonSix4[2])")
+    .Define("photons_separation_angle_35", "photons_separation_angle(photonSix3[0], photonSix3[1], photonSix3[2], photonSix5[0], photonSix5[1], photonSix5[2])")
+    .Define("photons_separation_angle_36", "photons_separation_angle(photonSix3[0], photonSix3[1], photonSix3[2], photonSix6[0], photonSix6[1], photonSix6[2])")
+    .Define("photons_separation_angle_45", "photons_separation_angle(photonSix4[0], photonSix4[1], photonSix4[2], photonSix5[0], photonSix5[1], photonSix5[2])")
+    .Define("photons_separation_angle_46", "photons_separation_angle(photonSix4[0], photonSix4[1], photonSix4[2], photonSix6[0], photonSix6[1], photonSix6[2])")
+    .Define("photons_separation_angle_56", "photons_separation_angle(photonSix5[0], photonSix5[1], photonSix5[2], photonSix6[0], photonSix6[1], photonSix6[2])")
     ######################### Variables for Omega-pi0 geometrical cut ############################
     .Define("bhabha_IP", "ROOT::RVec<double>{Bx, By, Bz}")
     .Define("bhabha_IP_changed", "ROOT::RVec<double>{Bx, By, KchrecClosest[8]}")
@@ -210,6 +227,27 @@ df = (
     .Define("R_ch", "calc_spherical_radius(Kchrec, ip)")
     .Define("R_ne", "calc_spherical_radius(KnerecSix, ip)")
     .Define("neu_clu_num", "neutralClustersList.size()")
+    .Define("photon_emission_angle_1", "photon_emission_angle(photonSix1[0], photonSix1[1], photonSix1[2])")
+    .Define("photon_emission_angle_2", "photon_emission_angle(photonSix2[0], photonSix2[1], photonSix2[2])")
+    .Define("photon_emission_angle_3", "photon_emission_angle(photonSix3[0], photonSix3[1], photonSix3[2])")
+    .Define("photon_emission_angle_4", "photon_emission_angle(photonSix4[0], photonSix4[1], photonSix4[2])")
+    .Define("photon_emission_angle_5", "photon_emission_angle(photonSix5[0], photonSix5[1], photonSix5[2])")
+    .Define("photon_emission_angle_6", "photon_emission_angle(photonSix6[0], photonSix6[1], photonSix6[2])")
+    .Define("photons_separation_angle_12", "photons_separation_angle(photonSix1[0], photonSix1[1], photonSix1[2], photonSix2[0], photonSix2[1], photonSix2[2])")
+    .Define("photons_separation_angle_13", "photons_separation_angle(photonSix1[0], photonSix1[1], photonSix1[2], photonSix3[0], photonSix3[1], photonSix3[2])")
+    .Define("photons_separation_angle_14", "photons_separation_angle(photonSix1[0], photonSix1[1], photonSix1[2], photonSix4[0], photonSix4[1], photonSix4[2])")
+    .Define("photons_separation_angle_15", "photons_separation_angle(photonSix1[0], photonSix1[1], photonSix1[2], photonSix5[0], photonSix5[1], photonSix5[2])")
+    .Define("photons_separation_angle_16", "photons_separation_angle(photonSix1[0], photonSix1[1], photonSix1[2], photonSix6[0], photonSix6[1], photonSix6[2])")
+    .Define("photons_separation_angle_23", "photons_separation_angle(photonSix2[0], photonSix2[1], photonSix2[2], photonSix3[0], photonSix3[1], photonSix3[2])")
+    .Define("photons_separation_angle_24", "photons_separation_angle(photonSix2[0], photonSix2[1], photonSix2[2], photonSix4[0], photonSix4[1], photonSix4[2])")
+    .Define("photons_separation_angle_25", "photons_separation_angle(photonSix2[0], photonSix2[1], photonSix2[2], photonSix5[0], photonSix5[1], photonSix5[2])")
+    .Define("photons_separation_angle_26", "photons_separation_angle(photonSix2[0], photonSix2[1], photonSix2[2], photonSix6[0], photonSix6[1], photonSix6[2])")
+    .Define("photons_separation_angle_34", "photons_separation_angle(photonSix3[0], photonSix3[1], photonSix3[2], photonSix4[0], photonSix4[1], photonSix4[2])")
+    .Define("photons_separation_angle_35", "photons_separation_angle(photonSix3[0], photonSix3[1], photonSix3[2], photonSix5[0], photonSix5[1], photonSix5[2])")
+    .Define("photons_separation_angle_36", "photons_separation_angle(photonSix3[0], photonSix3[1], photonSix3[2], photonSix6[0], photonSix6[1], photonSix6[2])")
+    .Define("photons_separation_angle_45", "photons_separation_angle(photonSix4[0], photonSix4[1], photonSix4[2], photonSix5[0], photonSix5[1], photonSix5[2])")
+    .Define("photons_separation_angle_46", "photons_separation_angle(photonSix4[0], photonSix4[1], photonSix4[2], photonSix6[0], photonSix6[1], photonSix6[2])")
+    .Define("photons_separation_angle_56", "photons_separation_angle(photonSix5[0], photonSix5[1], photonSix5[2], photonSix6[0], photonSix6[1], photonSix6[2])")
     ######################### Variables for Omega-pi0 geometrical cut ############################
     .Define("bhabha_IP", "ROOT::RVec<double>{Bx, By, Bz}")
     .Define("bhabha_IP_changed", "ROOT::RVec<double>{Bx, By, KchrecClosest[8]}")
@@ -285,6 +323,13 @@ with open(f"{current_result_dir}/analysis_config.json", "w") as f:
 hist_config_file_path = f"{base_path}/{analysis_dir}/config/histograms_config_1D.yaml"
 with open(hist_config_file_path, "r") as f:
     hist_config = yaml.safe_load(f)
+hist_config_2D_file_path = f"{base_path}/{analysis_dir}/config/histograms_config_2D.yaml"
+with open(hist_config_2D_file_path, "r") as f:
+    hist_config_2D = yaml.safe_load(f)
+variables_2D, modes_2D, TRUTH_ONLY_VARS_2D, TRUTH_MCTRUTH_ID_2D = load_2d_config(
+    hist_config_2D, hist_config
+)
+filters_1D, filters_2D = load_fiducial_filters(hist_config, hist_config_2D)
 ######################################################################################
 
 ############ LOAD VARIABLES RESOLUTIONS PER CUT HASH #################################
@@ -323,7 +368,6 @@ try:
       predefined_resolution[var] = hist_config["histograms_1d"][var].get("resolution", False)
 except Exception as e:
   print(f"Error occurred: {e}")
-
 
 import math
 
@@ -384,8 +428,7 @@ def prepare_hist_model(cut_hash: list, vars: list, vars_titles: list, unit: list
   return hist_model
 
 tag_cut_list = ["neu_clu_num >= 6", 
-                "bestErrorSixGamma < 2000.0", 
-                "abs(Knerec_5 + 153.0798) < 120"]
+                "bestErrorSixGamma < 2000.0"]
 
 ########### Fiducial volume Omega-pi0 #########################
 fiducial_volume_omega = "rho_pm_closest < 2.0 && rho_00_closest < 1.5 && abs(z_pm_closest) < 2.0 && abs(z_00_closest) < 2.0"
@@ -495,6 +538,7 @@ for division in division_list:
         cut_hash,
         total_cut,
         variables=vars_1D_main,
+        fiducial_filters=filters_1D,
         scaling_factor=scaling_factor,
         compute_mc_sum=True,
         division=division
@@ -514,6 +558,7 @@ for division in division_list:
           cut_hash,
           total_cut,
           variables=vars_1D_truth,
+          fiducial_filters=filters_1D,
           compute_mc_sum=False,
       )
 
@@ -531,6 +576,7 @@ for division in division_list:
         cuts_json_str,
         current_cut_list,
         root_file_name,
+        fiducial_filters=filters_1D,
     )
 
     if vars_1D_truth:
@@ -548,7 +594,79 @@ for division in division_list:
           cuts_json_str,
           current_cut_list,
           root_file_name_truth,
+          fiducial_filters=filters_1D,
       )
+
+    # Histogramy 2D: osobne pliki ROOT, każdy kanał (Data, MC, MC sum) osobno.
+    # Pary z truth_only_vars_2d (klucz "x_y") idą tylko dla kanału truth.
+    truth_keys_2D = set(TRUTH_ONLY_VARS_2D)
+    vars_2D_main = [v for v in variables_2D if "_".join(v) not in truth_keys_2D]
+    vars_2D_truth = [v for v in variables_2D if "_".join(v) in truth_keys_2D]
+
+    def modes_2D_for(pairs):
+      return {
+          mode: {}
+          for v in pairs
+          for mode in modes_2D["_".join(v)]
+      }
+
+    hist_2D = fill_2D_histogram_simple(
+        df,
+        df_data,
+        mc_flags,
+        histo1Dmodel,
+        cut_hash,
+        vars_2D_main,
+        total_cut,
+        scaling_factor=scaling_factor,
+        compute_mc_sum=division != "other_division",
+        modes_2d=modes_2D,
+        fiducial_filters=filters_2D,
+        division=division,
+    )
+    hist_2D, canvas_2D = draw_and_save_2d_histograms(
+        hist_2D,
+        vars_2D_main,
+        modes_2D_for(vars_2D_main),
+        step_result_dir,
+        cut_hash,
+        cuts_json_str,
+        current_cut_list,
+        f"{file_base_name}_2D_variables.root",
+        fiducial_filters=filters_2D,
+    )
+    for canva in canvas_2D:
+      canva.Close()
+
+    if vars_2D_truth and division != "other_division":
+      truth_channels_2D = {
+          TRUTH_MCTRUTH_ID_2D: channName[TRUTH_MCTRUTH_ID_2D]
+      }
+      hist_2D_truth = fill_2D_histogram_simple(
+          df,
+          df_data,
+          truth_channels_2D,
+          histo1Dmodel,
+          cut_hash,
+          vars_2D_truth,
+          total_cut,
+          compute_mc_sum=False,
+          modes_2d=modes_2D,
+          fiducial_filters=filters_2D,
+      )
+      hist_2D_truth, canvas_2D_truth = draw_and_save_2d_histograms(
+          hist_2D_truth,
+          vars_2D_truth,
+          modes_2D_for(vars_2D_truth),
+          step_result_dir,
+          cut_hash,
+          cuts_json_str,
+          current_cut_list,
+          f"{file_base_name}_2D_truth_variables.root",
+          fiducial_filters=filters_2D,
+      )
+      for canva in canvas_2D_truth:
+        canva.Close()
 
     # Sprzątanie obiektów Canvas z pamięci ROOT-a
     for canva in canvas:

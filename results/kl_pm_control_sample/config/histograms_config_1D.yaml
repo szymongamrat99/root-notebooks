@@ -1,3 +1,8 @@
+# Wybór składników ważonych na podstawie Delta_t_MC; całka każdego składnika
+# z underflow i overflow jest zachowana (1: fit_function, 7: symmetric).
+interference_weighting_1d:
+  1: true
+  7: true
 truth_mctruth_id_1d: 7
 truth_only_vars_1d:
 - Delta_t_fit_resolution

@@ -1,3 +1,7 @@
+# Niezależny wybór ważenia w 2D; normalizacja z underflow i overflow obu osi.
+interference_weighting_2d:
+  1: true
+  7: true
 truth_mctruth_id_2d: 7
 truth_only_vars_2d: ["Delta_t_rec_Delta_t_MC", "Delta_t_MC_Pmiss", "Delta_t_MC_Delta_t_rec_resolution", "Delta_t_MC_Delta_t_fit_resolution", "Delta_t_fit_Delta_t_MC"]
 histograms_2d:

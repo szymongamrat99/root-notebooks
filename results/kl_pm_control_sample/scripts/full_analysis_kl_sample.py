@@ -17,7 +17,6 @@ sys.path.append(str(grandparent_dir))
 
 import ROOT
 import numpy as np
-
 import utils.physics_utils as PU
 from utils.general_utils import get_valid_files_fast, log_analysis_run, build_cut_expression, load_2d_config, load_fiducial_filters
 from utils.hist_utils import (
@@ -25,11 +24,12 @@ from utils.hist_utils import (
     fill_1d_histograms,
     fill_2d_histograms,
     fill_2D_histogram_simple,
+    interference_weighting_channels,
     draw_and_save_1d_histograms,
     draw_and_save_2d_histograms,
 )
 
-ROOT.EnableImplicitMT()
+ROOT.EnableImplicitMT(45)
 ROOT.gStyle.SetPalette(ROOT.kRainbow)
 
 ROOT.gSystem.Load("/workspace/KLOE/Include/Codes/libLibRec.so")
@@ -49,7 +49,10 @@ ROOT.gInterpreter.Declare('#include "/workspace/KLOE/src/Include/Codes/inc/kloe_
 
 ROOT.gInterpreter.Declare('#include "/workspace/KLOE/src/Subanalysis/CPFit/inc/cpfit.hpp"')
 
+logger = ROOT.ErrorHandling.ErrorLogs("/workspace/root_notebooks/thrash/")
+
 ROOT.KLOE.setGlobalStyle()
+ROOT.Utils.InitializeVariables(logger)
 
 channName = {int(k): str(v) for k, v in ROOT.KLOE.channName}
 otherChannName = {int(k): str(v) for k, v in ROOT.KLOE.otherChannName}
@@ -371,6 +374,17 @@ analysis_dir = "kl_pm_control_sample"
 
 current_date = time.strftime("%Y-%m-%d")
 
+hist_config_file_path = f"{base_path}/{analysis_dir}/config/histograms_config_1D.yaml"
+with open(hist_config_file_path, "r") as f:
+    hist_config = yaml.safe_load(f)
+hist_config_2D_file_path = f"{base_path}/{analysis_dir}/config/histograms_config_2D.yaml"
+with open(hist_config_2D_file_path, "r") as f:
+    hist_config_2D = yaml.safe_load(f)
+interference_weighting_1d = hist_config.get("interference_weighting_1d", False)
+interference_weighting_2d = hist_config_2D.get("interference_weighting_2d", False)
+weighted_channels_1d = interference_weighting_channels(interference_weighting_1d)
+weighted_channels_2d = interference_weighting_channels(interference_weighting_2d)
+
 metadata = {
     "saved_errors": "pi+pi-pi+pi-",
     "cutset": "NONE",
@@ -378,6 +392,12 @@ metadata = {
     "luminosity_pb_data": lumi_data,
     "scale_factor": scaling_factor,
 }
+if weighted_channels_1d:
+    metadata["interference_weighting_1d"] = weighted_channels_1d
+if weighted_channels_2d:
+    metadata["interference_weighting_2d"] = weighted_channels_2d
+if weighted_channels_1d or weighted_channels_2d:
+    metadata["interference_normalization"] = "include_flow"
 
 analysis_hash = hashlib.md5(json.dumps(metadata, sort_keys=True).encode()).hexdigest()
 metadata["analysis_hash"] = analysis_hash
@@ -391,13 +411,6 @@ with open(f"{current_result_dir}/analysis_config.json", "w") as f:
   json.dump(metadata, f, indent=4)
 
 ########################## LOAD HISTOGRAM CONFIGURATION ##############################
-hist_config_file_path = f"{base_path}/{analysis_dir}/config/histograms_config_1D.yaml"
-with open(hist_config_file_path, "r") as f:
-    hist_config = yaml.safe_load(f)
-
-hist_config_2D_file_path = f"{base_path}/{analysis_dir}/config/histograms_config_2D.yaml"
-with open(hist_config_2D_file_path, "r") as f:
-    hist_config_2D = yaml.safe_load(f)
 variables_2D, modes_2D, TRUTH_ONLY_VARS_2D, TRUTH_MCTRUTH_ID_2D = load_2d_config(
     hist_config_2D, hist_config
 )
@@ -501,7 +514,7 @@ def prepare_hist_model(cut_hash: list, vars: list, vars_titles: list, unit: list
 
 tag_cut_list = [
             "abs(KchrecKS_5) <= 5.0",
-            "abs(mag_KS_phiCM) <= 8.0"
+            "abs(mag_KS_phiCM) <= 8.0",
             ]
 
 ########### Fiducial volume Omega-pi0 #########################
@@ -514,7 +527,7 @@ fiducial_volume_close_tracks = "rho_pm_00 < 2.05 && abs(z_pm_00) < 2.45"
 cut_list = ["abs(KchrecKL_5) <= 3 * 1.1",
             f"({fiducial_volume_omega} && rho_pm_closest > 1.0) || !({fiducial_volume_omega})",
             f"({fiducial_volume_close_tracks} && (abs(cos_trk1_K) < 0.8 || abs(cos_trk2_K) < 0.8) ) || !({fiducial_volume_close_tracks})",
-            "Pmiss <= 10"
+            "Pmiss <= 10.0"
             ]
 
 full_cut_list = tag_cut_list + cut_list
@@ -524,7 +537,7 @@ print(full_cut_list)
 ############# FIRST CUT LIST FOR 000 TAG ################
 from utils.hist_utils import fill_1D_histogram_simple
 
-division_list = ["channels", "tag"]
+division_list = ["tag", "channels"]
 mc_flags = {}
 
 for division in division_list:
@@ -616,7 +629,8 @@ for division in division_list:
         fiducial_filters=filters_1D,
         scaling_factor=scaling_factor,
         compute_mc_sum=True,
-        division=division
+        division=division,
+        interference_weighting=interference_weighting_1d,
     )
 
     # Wypełnianie histogramów truth (jeśli istnieją)
@@ -635,6 +649,7 @@ for division in division_list:
           variables=vars_1D_truth,
           fiducial_filters=filters_1D,
           compute_mc_sum=False,
+          interference_weighting=interference_weighting_1d,
       )
 
     # Rysowanie i zapis do dedykowanych plików ROOT / PDF
@@ -698,6 +713,7 @@ for division in division_list:
         modes_2d=modes_2D,
         fiducial_filters=filters_2D,
         division=division,
+        interference_weighting=interference_weighting_2d,
     )
     hist_2D, canvas_2D = draw_and_save_2d_histograms(
         hist_2D,
@@ -728,6 +744,7 @@ for division in division_list:
           compute_mc_sum=False,
           modes_2d=modes_2D,
           fiducial_filters=filters_2D,
+          interference_weighting=interference_weighting_2d,
       )
       hist_2D_truth, canvas_2D_truth = draw_and_save_2d_histograms(
           hist_2D_truth,
